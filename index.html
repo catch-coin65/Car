@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Traffic Dodge - Play & Earn</title>
+    <style>
+        body { margin: 0; background: #222; font-family: sans-serif; text-align: center; color: white; }
+        #gameContainer { position: relative; width: 400px; height: 600px; margin: 20px auto; background: #444; border: 4px solid #fff; overflow: hidden; }
+        #roadLine { position: absolute; width: 10px; height: 100%; left: 195px; background: repeating-linear-gradient(to bottom, #fff, #fff 30px, transparent 30px, transparent 60px); animation: moveRoad 1s linear infinite; }
+        @keyframes moveRoad { from { background-position-y: 0; } to { background-position-y: 60px; } }
+        .car { position: absolute; width: 40px; height: 70px; border-radius: 5px; }
+        #player { background: #ff4757; bottom: 20px; left: 180px; transition: left 0.1s ease; }
+        .enemy { background: #1e90ff; top: -70px; }
+        #scoreBoard { font-size: 24px; margin-top: 10px; }
+        #gameOverScreen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); flex-direction: column; justify-content: center; align-items: center; }
+        button { padding: 10px 20px; font-size: 18px; background: #2ed573; border: none; color: white; cursor: pointer; border-radius: 5px; margin-top: 15px; }
+    </style>
+    
+    <!-- MONETAG AD SCRIPT (Yahan apna Monetag Smart Tag code dalein) -->
+    <script src="https://alwingulla.com" async defer></script>
+</head>
+<body>
+
+    <h1>🚗 Speed Traffic Dodge 🚗</h1>
+    <p>Use Left & Right Arrow keys (or Tap Screen sides) to dodge traffic!</p>
+    <div id="scoreBoard">Score: <span id="score">0</span></div>
+
+    <div id="gameContainer" id="gameArea">
+        <div id="roadLine"></div>
+        <div id="player" class="car"></div>
+        <div id="gameOverScreen">
+            <h2>Game Over!</h2>
+            <p>Your Final Score: <span id="finalScore">0</span></p>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const player = document.getElementById('player');
+        const container = document.getElementById('gameContainer');
+        const scoreDisplay = document.getElementById('score');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        
+        let playerX = 180;
+        let score = 0;
+        let gameOver = false;
+        let enemies = [];
+        let gameSpeed = 5;
+        let spawnRate = 90;
+        let frameCount = 0;
+
+        // Controls
+        document.addEventListener('keydown', (e) => {
+            if(gameOver) return;
+            if (e.key === 'ArrowLeft' && playerX > 10) playerX -= 25;
+            if (e.key === 'ArrowRight' && playerX < 350) playerX += 25;
+            player.style.left = playerX + 'px';
+        });
+
+        // Mobile Tap Controls
+        container.addEventListener('click', (e) => {
+            if(gameOver) return;
+            let rect = container.getBoundingClientRect();
+            let clickX = e.clientX - rect.left;
+            if(clickX < 200 && playerX > 10) playerX -= 35;
+            if(clickX >= 200 && playerX < 350) playerX += 35;
+            player.style.left = playerX + 'px';
+        });
+
+        function spawnEnemy() {
+            let enemy = document.createElement('div');
+            enemy.classList.add('car', 'enemy');
+            enemy.style.left = Math.floor(Math.random() * 350) + 10 + 'px';
+            container.appendChild(enemy);
+            enemies.push({ element: enemy, y: -70 });
+        }
+
+        function gameLoop() {
+            if (gameOver) return;
+            frameCount++;
+
+            if (frameCount % spawnRate === 0) {
+                spawnEnemy();
+                if(gameSpeed < 15) gameSpeed += 0.5; // Dheere se difficulty badhegi
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let e = enemies[i];
+                e.y += gameSpeed;
+                e.element.style.top = e.y + 'px';
+
+                // Collision check (Accident zone)
+                if (e.y > 510 && e.y < 580 && Math.abs(parseInt(e.element.style.left) - playerX) < 35) {
+                    endGame();
+                }
+
+                // Score increment
+                if (e.y > 600) {
+                    e.element.remove();
+                    enemies.splice(i, 1);
+                    score++;
+                    scoreDisplay.innerText = score;
+                }
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameOver = true;
+            finalScoreDisplay.innerText = score;
+            gameOverScreen.style.display = 'flex';
+            
+            // MONETAG ADS TRIGGER ON GAME OVER (Jyada kamai ke liye)
+            if (typeof showMonetagAd === 'function') { showMonetagAd(); }
+        }
+
+        function resetGame() {
+            enemies.forEach(e => e.element.remove());
+            enemies = [];
+            score = 0;
+            gameSpeed = 5;
+            playerX = 180;
+            player.style.left = playerX + 'px';
+            scoreDisplay.innerText = '0';
+            gameOverScreen.style.display = 'none';
+            gameOver = false;
+            gameLoop();
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
